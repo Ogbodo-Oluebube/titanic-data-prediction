@@ -10,7 +10,12 @@ load_dotenv()
 API_URL =  os.getenv("API_URL")
 
 if not API_URL:
-    raise ValueError("API_URL is missing. Check your .env file.")
+    API_URL = st.secrets["API_URL"]
+
+if not API_URL:
+    raise ValueError(
+        "API_URL is missing. Set it in frontend/.env or Streamlit Community Cloud secrets."
+    )
 
 PREDICT_URL =  f"{API_URL.rstrip("/")}/predict"
 

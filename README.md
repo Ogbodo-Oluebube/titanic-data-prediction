@@ -1,151 +1,136 @@
-# Titanic Survival Predictor
+# 🚢 Titanic Survival Predictor
 
-An end-to-end machine learning project that predicts whether a passenger
-would survive the Titanic disaster. The model is trained in a Jupyter
-notebook, exposed through a FastAPI service, and presented through a
-Streamlit interface.
+An end-to-end machine learning project that predicts whether a passenger would have survived the Titanic disaster. A scikit-learn pipeline is trained in a Jupyter notebook, served by a FastAPI backend, and used through a Streamlit interface.
 
-## What it does
+| | Link |
+|---|---|
+| **Live API** | https://titanic-data-prediction.vercel.app (interactive docs at `/docs`) |
+| **Web app** | _add your Streamlit Community Cloud link here_ |
 
-The application takes basic passenger details:
+<!-- Add a screenshot: save it as docs/screenshot.png and uncomment the next line -->
+<!-- ![App screenshot](docs/screenshot.png) -->
 
-- Passenger class
-- Sex
-- Age
-- Number of siblings or spouses aboard
-- Number of parents or children aboard
-- Ticket fare
-- Port of embarkation
-- Cabin, when available
+## Features
 
-It sends those values to the prediction API, which uses a preprocessing and
-classification pipeline to return one of two outcomes:
+- Predicts `Survived` or `Did not survive` from basic passenger details
+- One saved scikit-learn pipeline, so preprocessing is identical in training and prediction
+- FastAPI backend with input validation on the numeric fields and automatic interactive docs
+- Streamlit form that sends passenger details to the API and shows the result
 
-- `Survived`
-- `Did not survive`
+## Tech stack
+
+Python 3.12 · pandas · scikit-learn · FastAPI · Streamlit · Vercel · Streamlit Community Cloud
 
 ## Project structure
 
-```text
+```
 .
 |-- backend/
-|   |-- main.py                         # FastAPI application
-|   |-- models/titanic_pipeline.pkl     # Saved preprocessing and model pipeline
+|   |-- main.py                        # FastAPI application
+|   |-- models/titanic_pipeline.pkl    # Saved preprocessing + model pipeline
 |   `-- requirements.txt
 |-- frontend/
 |   |-- app.py                         # Streamlit interface
 |   `-- requirements.txt
-|-- sample_data/
-|   `-- titanic_dataset.csv
-|-- titanic_survival_pred.ipynb        # Data analysis and model training
+    -- .env.example
+|-- sample_data/titanic_dataset.csv
+|-- titanic_survival_pred.ipynb        # Analysis and model training
 `-- README.md
 ```
 
-The local `frontend/.env` file is ignored by Git and is not part of a
-deployment. The `frontend/titanic_pipeline.pkl` copy is not used by the
-Streamlit app; predictions are made by the backend model.
+## Model and results
 
-## What was built
+The notebook inspects and prepares the data, then builds a single pipeline:
 
-The notebook continues the earlier work on the Titanic data: after inspecting
-and preparing the dataset, it puts the selected preprocessing and model steps
-into one scikit-learn pipeline. That same fitted pipeline is saved and used by
-the API, so prediction requests receive passenger data in its original form
-and preprocessing stays consistent between training and inference.
+- **Numeric features** (`Age`, `SibSp`, `Parch`, `Fare`): median imputation and standard scaling
+- **Categorical features** (`Pclass`, `Sex`, `Embarked`): most-frequent imputation and one-hot encoding
+- **Classifier:** logistic regression
+- **Not used as features:** `PassengerId`, `Name`, `Ticket`, `Cabin`
 
-The pipeline uses median imputation and standard scaling for `Age`, `SibSp`,
-`Parch`, and `Fare`. It fills missing categorical values with the most
-frequent category, then one-hot encodes `Pclass`, `Sex`, and `Embarked`.
-Logistic regression is the classifier. `PassengerId`, `Name`, `Ticket`, and
-`Cabin` are not model features.
+Evaluation uses a stratified 80/20 train-test split plus five-fold cross-validation on the training portion.
 
-The notebook uses a stratified 80/20 train-test split. Evaluation includes
-test accuracy, a per-class precision/recall/F1 report, a training-versus-test
-accuracy check, and five-fold cross-validation on the training portion. The
-recorded test accuracy is **83.24%**; mean cross-validation accuracy is
-**78.65%**. The report shows **75% recall for survivors** on the held-out
-test set.
+| Metric | Result |
+|---|---|
+| Test accuracy | 83.24% |
+| Cross-validation accuracy (mean, 5-fold) | 78.65% |
+| Survivor recall (test set) | 75% |
+| Non-survivor recall (test set) | 88% |
 
-These are results from this dataset and split, not a promise of performance
-on new populations. The notebook documents the analysis and evaluation; the
-API and Streamlit app are the runnable interface to the saved pipeline.
+The cross-validation figure is the more conservative estimate; the test score benefits from one particular split. These results apply to this dataset only.
 
-## Run it locally
+## Run locally
 
-Use Python 3.12 for local development to match the default runtime on both
-deployment platforms. The commands below assume Windows PowerShell and are
-run from the project root.
+Requires Python 3.12. Commands are shown for Windows PowerShell and macOS/Linux.
 
 ### 1. Start the API
 
-Create a virtual environment and install the backend dependencies:
+The API loads the model using a path relative to the `backend` folder, so start it from inside `backend`.
 
-```powershell
+```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+# Windows PowerShell:  .venv\Scripts\Activate.ps1
+# macOS / Linux:       source .venv/bin/activate
 python -m pip install -r requirements.txt
-```
-
-Start FastAPI:
-
-```powershell
 python -m uvicorn main:app --reload
 ```
 
-The API will be available at `http://127.0.0.1:8000`. Interactive request
-documentation is provided by Swagger at
-`http://127.0.0.1:8000/docs`.
+The API runs at http://127.0.0.1:8000 and Swagger docs are at http://127.0.0.1:8000/docs.
 
-### 2. Start the interface
+### 2. Start the web app
 
-Open a second terminal at the project root:
+In a second terminal from the project root:
 
-```powershell
+```bash
 cd frontend
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install streamlit requests python-dotenv
+# Windows PowerShell:  .venv\Scripts\Activate.ps1
+# macOS / Linux:       source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-For local development, set this in `frontend/.env`:
+Create a file named `frontend/.env` containing:
 
-```text
+```
 API_URL=http://127.0.0.1:8000
 ```
 
-Keep `.env` local; do not commit environment-specific configuration.
+`.env` is git-ignored, so keep it local. Then start Streamlit:
 
-Start Streamlit:
-
-```powershell
+```bash
 python -m streamlit run app.py
 ```
 
-Open the local URL printed in the terminal, enter passenger information,
-and submit the form.
+Open the local URL printed in the terminal, enter passenger details and click **Predict Survival**.
 
-## API usage
+## API reference
 
-### Health check
+### `GET /`
 
-```text
-GET /
+Health check. Returns `{"message": "Titanic Survival Prediction API is running!"}`.
+
+### `POST /predict`
+
+| Field | Type | Rules |
+|---|---|---|
+| `Pclass` | integer | 1, 2 or 3 |
+| `Sex` | string | `male` or `female` |
+| `Age` | number, optional | 0 to 100 (imputed if omitted) |
+| `SibSp` | integer | 0 or more |
+| `Parch` | integer | 0 or more |
+| `Fare` | number | 0 or more |
+| `Cabin` | string, optional | Accepted but not used by the model |
+| `Embarked` | string, optional | `S`, `C` or `Q` (imputed if omitted) |
+
+Example (macOS/Linux shells and Git Bash):
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"Pclass": 3, "Sex": "male", "Age": 22, "SibSp": 1, "Parch": 0, "Fare": 7.25, "Embarked": "S"}'
 ```
 
-Example:
-
-```powershell
-curl.exe http://127.0.0.1:8000/
-```
-
-### Prediction
-
-```text
-POST /predict
-```
-
-Example request:
+PowerShell:
 
 ```powershell
 $body = @{
@@ -155,15 +140,10 @@ $body = @{
     SibSp = 1
     Parch = 0
     Fare = 7.25
-    Cabin = $null
     Embarked = "S"
 } | ConvertTo-Json
 
-Invoke-RestMethod `
-    -Method Post `
-    -Uri "http://127.0.0.1:8000/predict" `
-    -ContentType "application/json" `
-    -Body $body
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/predict" -ContentType "application/json" -Body $body
 ```
 
 Example response:
@@ -175,119 +155,50 @@ Example response:
 }
 ```
 
-Prediction values are `1` for survived and `0` for did not survive.
+`prediction` is `1` for survived and `0` for did not survive. Numeric fields outside the allowed ranges return HTTP 422 with details of the problem. `Sex` and `Embarked` are accepted as plain text, so use only the values listed above.
 
-## Deploy
+## Deployment
 
-The app runs as two separate services: FastAPI on Vercel and Streamlit on
-Streamlit Community Cloud. Deploy the API first so you have its public URL
-before configuring the frontend.
+The app runs as two services. Deploy the API first, because the frontend needs its URL.
 
-### Before deploying
+**API on Vercel**
 
-Resolve these items before treating the deployment as ready:
+1. Import the repository into Vercel.
+2. Set **Root Directory** to `backend`.
+3. Use Python 3.12 and deploy. Check `/` and `/docs` on the resulting URL.
 
-1. **Use a consistent scikit-learn version.** The saved pipeline was
-   serialized with scikit-learn 1.9.1, while
-   `backend/requirements.txt` specifies 1.7.2. Loading it with the pinned
-   version produces a compatibility warning. Either retrain and save the
-   pipeline using the deployment version, or update the dependency to the
-   version used to train it. Then test model loading and a prediction using
-   the same Python and package versions intended for deployment.
-2. **Correct the frontend dependency name.**
-   `frontend/requirements.txt` currently lists `dotenv`, but the code imports
-   `load_dotenv` from the `python-dotenv` package. Replace `dotenv` with
-   `python-dotenv` (or remove that dependency if the app no longer uses
-   `.env`).
-3. **Configure the API URL for Streamlit Cloud.** The local `.env` file is
-   ignored by Git, and `frontend/app.py` currently reads `API_URL` through
-   `os.getenv`. Streamlit Community Cloud secrets are read through
-   `st.secrets`; saving a value there will not by itself make it available to
-   `os.getenv`. Before deployment, update the app to read the Community Cloud
-   secret (or configure an actual environment variable supported by the
-   platform). Do not commit the production URL or credentials in `.env`.
+**Web app on Streamlit Community Cloud**
 
-### Deploy the API to Vercel
-
-1. Import this repository into Vercel.
-2. Set **Root Directory** to `backend`. Vercel can then use
-   `backend/main.py` as the FastAPI entrypoint, install dependencies from
-   `backend/requirements.txt`, and include the model at
-   `backend/models/titanic_pipeline.pkl`.
-3. Use Python 3.12, Vercel's default Python version, unless you explicitly
-   configure another supported version and have verified the dependencies
-   with it.
-4. Deploy the project. Open the resulting URL with `/` to check the health
-   response, and `/docs` to inspect the API documentation.
-
-The API does not require `API_URL`; that setting belongs to the frontend.
-The model file must remain inside the Vercel project root (`backend`) so it
-is included in the deployment.
-
-### Deploy the frontend to Streamlit Community Cloud
-
-1. Push the project to a GitHub repository accessible to Streamlit Community
-   Cloud.
-2. Create an app and select the repository, branch, and entrypoint
-   `frontend/app.py`.
-3. Keep `frontend/requirements.txt` beside the entrypoint and make sure its
-   packages are valid and match the app's imports. Select Python 3.12 in the
-   app's advanced settings.
-4. In the app's Secrets settings, configure the public URL of the deployed
-   API, for example:
+1. Create an app from this repository with entrypoint `frontend/app.py` and Python 3.12.
+2. In **Secrets**, add the base URL of the API (no `/predict`):
 
    ```toml
-   API_URL = "https://your-api-name.vercel.app"
+   API_URL = "https://titanic-data-prediction.vercel.app"
    ```
 
-   The frontend app must read that setting through `st.secrets` for this
-   configuration to work. The API URL should be the base URL only; the app
-   adds `/predict` itself.
-5. Deploy and submit a sample passenger through the public Streamlit page.
+   The app reads `API_URL` from the environment first (local `.env`), then from Streamlit secrets.
 
-### Verify the live deployment
+3. Deploy, submit a sample passenger, and confirm a prediction appears. The first request can be slow while the API wakes up.
 
-- Open the Vercel API's `/` route and confirm it returns the health message.
-- Open `/docs` and submit a valid request to `POST /predict`.
-- Submit the same type of request from the Streamlit app and confirm a
-  prediction appears.
-- If a step fails, check the Vercel function logs or Streamlit app logs
-  before changing model or input data.
-
-For platform-specific details, see the official
-[Vercel FastAPI deployment guide](https://vercel.com/docs/frameworks/backend/fastapi),
-[Vercel Python version guide](https://vercel.com/docs/functions/runtimes/python/python-version),
-and [Streamlit Community Cloud deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy).
+**Keep versions in sync:** `backend/requirements.txt` should pin the same scikit-learn version that was used to save `titanic_pipeline.pkl`. If you retrain with a different version, update the pin and re-save the pipeline.
 
 ## Dataset
 
-The project uses the commonly known Titanic passenger dataset. It contains
-891 passenger records and includes missing values in several fields,
-particularly `Age`, `Cabin`, and `Embarked`.
-
-The notebook excludes passenger ID, name, ticket, cabin, and survival label
-from the feature set used for training. The cabin value is still represented
-by the API model schema, but it is not used as a model feature.
+The classic Titanic passenger dataset (891 records) from [Kaggle's Titanic competition](https://www.kaggle.com/c/titanic), included in `sample_data/`. It has missing values, mainly in `Age`, `Cabin` and `Embarked`.
 
 ## Limitations
 
-- The source data has 891 records. The evaluation is useful for this
-  learning project, but it cannot establish how the model would perform on
-  other passenger populations.
-- Accuracy and cross-validation summarize groups of predictions; they do
-  not express how certain the model is about an individual passenger.
-- The held-out survivor recall is lower than the non-survivor recall
-  (75% versus 88%), so the model misses some survivors.
-- Cabin information is collected by the interface and accepted by the API,
-  but it is deliberately excluded from the model features. Passenger name
-  and ticket are also excluded.
-- The API returns a class label, not a calibrated probability. Its output is
-  a model prediction, not a historical claim about any individual.
-- The pipeline and backend dependency currently use different scikit-learn
-  versions. Resolve that compatibility warning and verify a prediction before
-  deploying; see [Before deploying](#before-deploying).
-- The prediction API has no authentication or rate limiting. Anyone who can
-  reach its public URL can submit requests.
-- This is a learning project, not a production prediction service. It has no
-  uptime monitoring or alerting, and its predictions should not be used for
-  consequential decisions.
+- Only 891 records: fine for a learning project, but not evidence of performance on other populations.
+- The API returns a class label, not a probability, so it says nothing about how confident the model is for an individual passenger.
+- Survivor recall (75%) is lower than non-survivor recall (88%), so some survivors are missed.
+- Cabin is collected by the interface and accepted by the API but is not used by the model. Name and ticket are not used either.
+- The public API has no authentication or rate limiting.
+- The model file is a pickle. Only load pickle files you created yourself.
+- This is a learning project, not a production service, and should not inform consequential decisions.
+
+## Ideas for next steps
+
+- Return a survival probability from the API (`predict_proba`)
+- Engineer features such as title from `Name`, family size, and a `HasCabin` flag
+- Compare logistic regression with random forest and gradient boosting
+- Add a confusion matrix and calibration plot to the notebook
