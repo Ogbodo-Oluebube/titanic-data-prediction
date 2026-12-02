@@ -7,17 +7,21 @@ load_dotenv()
 
 
 # API address
-API_URL =  os.getenv("API_URL")
+# API address
+API_URL = os.getenv("API_URL")
+
+# Safe check: if not in .env, look in st.secrets without throwing a KeyError
+if not API_URL:
+    API_URL = st.secrets.get("API_URL")
 
 if not API_URL:
-    API_URL = st.secrets["API_URL"]
+    st.error("Configuration Error: API_URL is missing.")
+    st.info("Please set API_URL in your local `frontend/.env` file or in your Streamlit Cloud Secrets dashboard.")
+    st.stop()  # Gracefully stops the app UI from rendering further instead of crashing with a traceback
 
-if not API_URL:
-    raise ValueError(
-        "API_URL is missing. Set it in frontend/.env or Streamlit Community Cloud secrets."
-    )
+# Use rstrip('/') with regular single/double quotes to prevent syntax bugs
+PREDICT_URL = f"{API_URL.rstrip('/')}/predict"
 
-PREDICT_URL =  f"{API_URL.rstrip("/")}/predict"
 
 
 
