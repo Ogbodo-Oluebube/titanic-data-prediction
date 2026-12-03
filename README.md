@@ -5,10 +5,8 @@ An end-to-end machine learning project that predicts whether a passenger would h
 | | Link |
 |---|---|
 | **Live API** | https://titanic-data-prediction.vercel.app (interactive docs at `/docs`) |
-| **Web app** | _add your Streamlit Community Cloud link here_ |
+| **Web app** | https://titanic-data-prediction.streamlit.app/ |
 
-<!-- Add a screenshot: save it as docs/screenshot.png and uncomment the next line -->
-<!-- ![App screenshot](docs/screenshot.png) -->
 
 ## Features
 
